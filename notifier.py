@@ -16,14 +16,6 @@ def notify(SEND_MESSAGE=False):
   chrome_options.add_argument("--no-sandbox")
   driver = webdriver.Chrome(executable_path=os.environ.get("CHROMEDRIVER_PATH"), chrome_options=chrome_options)
 
- # Set-up email sending 
-  sender_email = os.environ.get("EMAIL_ADDRESS")
-  password = os.environ.get("EMAIL_PASSWORD")
-  recipients = ["justincurl13@gmail.com", "jcurl@princeton.edu"]
-
-  # Set-up Twilio Account: the following line needs your Twilio Account SID and Auth Token
-  client = Client(os.environ.get("TWILIO_SID"), os.environ.get("TWILIO_AUTH"))
-
   url_mappings = {
     'POL316': 'https://registrar.princeton.edu/course-offerings/course-details?term=1214&courseid=005300',
     'POL423': 'https://registrar.princeton.edu/course-offerings/course-details?term=1214&courseid=009187',
@@ -31,11 +23,7 @@ def notify(SEND_MESSAGE=False):
     }
   courses = ['POL316', 'POL423', 'POL563']
   msg_info = ""
-
-  message = MIMEMultipart("alternative")
   msg_subject = "[Enrollment Update] "
-  message["From"] = sender_email
-  message["To"] = ', '.join(recipients)
 
   # Loop through courses of interest
   for course in courses:
@@ -102,7 +90,15 @@ def notify(SEND_MESSAGE=False):
   if SEND_MESSAGE:
     print(msg_info)
 
+    # Set-up email sending (only when needed)
+    sender_email = os.environ.get("EMAIL_ADDRESS")
+    password = os.environ.get("EMAIL_PASSWORD")
+    recipients = ["justincurl13@gmail.com", "jcurl@princeton.edu"]
+
+    message = MIMEMultipart("alternative")
     message["Subject"] = msg_subject
+    message["From"] = sender_email
+    message["To"] = ', '.join(recipients)
 
     # Turn msg_info into MIMEText objects
     part1 = MIMEText(msg_info, "plain")
@@ -118,6 +114,9 @@ def notify(SEND_MESSAGE=False):
             sender_email, recipients, message.as_string()
         )
     print('email sent')
+
+    # Set-up Twilio Account (only when needed)
+    client = Client(os.environ.get("TWILIO_SID"), os.environ.get("TWILIO_AUTH"))
 
     # send text to self
     client.messages.create(to=os.environ.get("PHONE_NUMBER"), 
